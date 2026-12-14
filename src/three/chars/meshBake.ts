@@ -85,7 +85,7 @@ const VERSION = 2;
 /** Position steps across each mesh's box: 12 bits is about 0.1 mm, far finer than the meshing grid. */
 const POS_STEPS = 4095;
 
-export async function loadBakedMeshes(onProgress?: (fraction: number) => void): Promise<void> {
+export async function loadBakedMeshes(onProgress?: (fraction: number | null, mb: number) => void): Promise<void> {
   if (recording) return;
   try {
     const res = await fetch(URL);
@@ -100,7 +100,8 @@ export async function loadBakedMeshes(onProgress?: (fraction: number) => void): 
       if (done) break;
       chunks.push(value);
       got += value.byteLength;
-      if (total) onProgress?.(Math.min(1, got / total));
+      // compressed responses carry no usable length, so then only the amount so far is known
+      onProgress?.(total ? Math.min(1, got / total) : null, got / 1e6);
     }
     const bytes = new Uint8Array(got);
     let at = 0;

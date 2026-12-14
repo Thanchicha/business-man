@@ -31,7 +31,7 @@ async function start() {
   // pre-built meshes (tools/bake-meshes.mjs) make this nearly instant; ?bake=1 records them instead
   const baking = import.meta.env.DEV && new URLSearchParams(location.search).has('bake');
   if (baking) startRecording();
-  else await loadBakedMeshes((f) => boot && (boot.textContent = `🧋 กำลังโหลด... ${Math.round(f * 60)}%`));
+  else await loadBakedMeshes((f, mb) => boot && (boot.textContent = f === null ? `🧋 กำลังโหลด... ${mb.toFixed(1)} MB` : `🧋 กำลังโหลด... ${Math.round(f * 60)}%`));
   await loadMiyu((done, total) => {
     if (boot) boot.textContent = `🧋 กำลังโหลด... ${60 + Math.round((done / total) * 40)}%`;
   });
