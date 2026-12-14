@@ -57,8 +57,6 @@ const TARGET_HEIGHT = 1.65;
 const templates = new Map<ModelKey, { root: THREE.Object3D; bones: string[]; scale: number }>();
 const failed = new Set<ModelKey>();
 
-const nextFrame = () => new Promise((r) => setTimeout(r, 0));
-
 /** Builds a model once (measured to the game's size) for the characters to clone; false if it can't be built. */
 function ensureTemplate(key: ModelKey): boolean {
   if (templates.has(key)) return true;
@@ -83,12 +81,15 @@ function ensureTemplate(key: ModelKey): boolean {
   }
 }
 
-/** Builds MIYU and the two players up front. */
-export async function loadMiyu(): Promise<void> {
-  for (const key of Object.keys(MAIN_KINDS)) {
-    await nextFrame();
+/** Builds the main cast up front, one per task with a pause between, so the page can draw the loading progress. */
+export async function loadMiyu(onProgress?: (done: number, total: number) => void): Promise<void> {
+  const keys = Object.keys(MAIN_KINDS);
+  for (const [i, key] of keys.entries()) {
+    onProgress?.(i, keys.length);
+    await new Promise((r) => setTimeout(r, 30));
     ensureTemplate(key);
   }
+  onProgress?.(keys.length, keys.length);
 }
 
 /** Builds the background-cast models one per frame, so the first customer doesn't stall the game. */

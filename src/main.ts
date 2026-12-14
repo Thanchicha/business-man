@@ -24,8 +24,14 @@ async function start() {
     // fall back to system fonts
   }
   initSound();
+  // the characters take a while to build (slower still on phones); doing it here, behind the loading
+  // screen and one at a time, keeps the page responsive instead of freezing on a blank title screen
+  const boot = document.getElementById('boot');
+  await loadMiyu((done, total) => {
+    if (boot) boot.textContent = `🧋 กำลังโหลด... ${Math.round((done / total) * 100)}%`;
+  });
   const app = document.getElementById('app')!;
-  document.getElementById('boot')?.remove();
+  boot?.remove();
   const engine = new Engine(app);
   const ui = document.createElement('div');
   ui.id = 'ui';
@@ -33,11 +39,14 @@ async function start() {
   initFlow(engine);
   registerAll();
   initCoopUI();
-  if (import.meta.env.DEV) Object.assign(window, { __engine: engine, __go: go, __state: () => G, __setMenus: setMenus });
+  if (import.meta.env.DEV) {
+    Object.assign(window, { __engine: engine, __go: go, __state: () => G, __setMenus: setMenus });
+    void import('./dev/fixtures').then((f) => Object.assign(window, { __fixtures: f }));
+  }
   // the title (cover) screen is the first thing shown
   go(new URLSearchParams(location.search).get('screen') ?? 'title');
-  // warm up the other character models after the first screen is up, one per frame
-  void loadMiyu().then(() => preloadExtras(Object.values(LOOKS)));
+  // the background cast is built after the title is up, one at a time
+  void preloadExtras(Object.values(LOOKS));
 }
 
 start();
