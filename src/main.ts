@@ -8,6 +8,7 @@ import { Engine } from './three/engine';
 import { go, initFlow } from './game/flow';
 import { registerAll } from './screens';
 import { loadMiyu, preloadExtras } from './three/models/miyu';
+import { dumpRecorded, loadBakedMeshes, startRecording } from './three/chars/meshBake';
 import { LOOKS } from './three/chars/extra/character/looks';
 import { G, setMenus } from './sim/GameState';
 import { initSound } from './ui/sfx';
@@ -27,8 +28,12 @@ async function start() {
   // the characters take a while to build (slower still on phones); doing it here, behind the loading
   // screen and one at a time, keeps the page responsive instead of freezing on a blank title screen
   const boot = document.getElementById('boot');
+  // pre-built meshes (tools/bake-meshes.mjs) make this nearly instant; ?bake=1 records them instead
+  const baking = import.meta.env.DEV && new URLSearchParams(location.search).has('bake');
+  if (baking) startRecording();
+  else await loadBakedMeshes((f) => boot && (boot.textContent = `🧋 กำลังโหลด... ${Math.round(f * 60)}%`));
   await loadMiyu((done, total) => {
-    if (boot) boot.textContent = `🧋 กำลังโหลด... ${Math.round((done / total) * 100)}%`;
+    if (boot) boot.textContent = `🧋 กำลังโหลด... ${60 + Math.round((done / total) * 40)}%`;
   });
   const app = document.getElementById('app')!;
   boot?.remove();
@@ -46,7 +51,8 @@ async function start() {
   // the title (cover) screen is the first thing shown
   go(new URLSearchParams(location.search).get('screen') ?? 'title');
   // the background cast is built after the title is up, one at a time
-  void preloadExtras(Object.values(LOOKS));
+  const extras = preloadExtras(Object.values(LOOKS));
+  if (baking) void extras.then(() => Object.assign(window, { __bakeDone: true, __bakeDump: dumpRecorded }));
 }
 
 start();

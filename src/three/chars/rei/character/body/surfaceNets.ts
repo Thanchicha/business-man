@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { gradient, type Sdf } from './sdf';
+import { bakedGeometry, recordGeometry, shapeKey } from '../../../meshBake';
 
 export interface MeshBounds {
   min: [number, number, number];
@@ -12,6 +13,10 @@ export interface MeshBounds {
  * Produces a single watertight, smoothly shaded mesh with no part seams.
  */
 export function meshSdf(f: Sdf, bounds: MeshBounds, cell: number): THREE.BufferGeometry {
+  // pre-built copy from public/meshes.bin when this exact shape was baked (see meshBake.ts)
+  const key = shapeKey(f, bounds, cell);
+  const pre = bakedGeometry(key);
+  if (pre) return pre;
   const [x0, y0, z0] = bounds.min;
   const nx = Math.ceil((bounds.max[0] - x0) / cell) + 1;
   const ny = Math.ceil((bounds.max[1] - y0) / cell) + 1;
@@ -86,7 +91,9 @@ export function meshSdf(f: Sdf, bounds: MeshBounds, cell: number): THREE.BufferG
     }
   }
   // Winding is re-checked against the gradient in finalize(), so the flip flags only need to be consistent.
-  return finalize(f, positions, indices, cell);
+  const geo = finalize(f, positions, indices, cell);
+  recordGeometry(key, geo);
+  return geo;
 }
 
 /**

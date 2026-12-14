@@ -1,4 +1,9 @@
-import Peer, { type DataConnection } from 'peerjs';
+import type Peer from 'peerjs';
+import type { DataConnection } from 'peerjs';
+
+// PeerJS opens a test WebRTC connection the moment it is imported, which stalls the page for a
+// second or more on start-up, so it is only loaded when someone actually opens or joins a room.
+const loadPeer = () => import('peerjs').then((m) => m.default);
 
 /** Room codes avoid letters that are easy to misread (0/O, 1/I). */
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -40,10 +45,11 @@ export class Room {
   }
 
   /** Opens a new room; retries with another code if one is taken. */
-  static create(tries = 3): Promise<Room> {
+  static async create(tries = 3): Promise<Room> {
     const code = newCode();
+    const PeerJs = await loadPeer();
     return new Promise((resolve, reject) => {
-      const peer = new Peer(PREFIX + code);
+      const peer = new PeerJs(PREFIX + code);
       peer.on('open', () => {
         const room = new Room(peer, true, code);
         peer.on('connection', (c) => room.adopt(c, c.peer));
@@ -57,9 +63,10 @@ export class Room {
     });
   }
 
-  static join(code: string): Promise<Room> {
+  static async join(code: string): Promise<Room> {
+    const PeerJs = await loadPeer();
     return new Promise((resolve, reject) => {
-      const peer = new Peer();
+      const peer = new PeerJs();
       const fail = (err: unknown) => {
         peer.destroy();
         reject(err);
